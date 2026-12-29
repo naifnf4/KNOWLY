@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KNOWLY</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#101116;color:#f5f5f7}
+header{padding:22px 7%;border-bottom:1px solid #292a33;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold;color:#a78bfa}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#bbb;font-size:14px;cursor:pointer}
+nav button:hover{color:white}
+main{max-width:1000px;margin:45px auto;padding:0 20px}
+h1{font-size:42px;margin-bottom:10px}
+p{color:#aaa;line-height:1.6}
+.panel{background:#191a22;border:1px solid #30313c;border-radius:16px;padding:24px;margin:20px 0}
+input,textarea,select{width:100%;padding:13px;margin:8px 0 16px;background:#101116;border:1px solid #393a46;border-radius:9px;color:white;font-size:15px}
+textarea{min-height:130px;resize:vertical}
+label{color:#ddd;font-size:14px}
+.action{background:#8b5cf6;color:white;border:0;padding:13px 20px;border-radius:9px;cursor:pointer;font-size:15px}
+.action:hover{background:#7544db}
+.page{display:none}
+.page.active{display:block}
+.item{padding:15px;background:#22232d;border-radius:10px;margin:10px 0;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.tile{background:#20212b;padding:22px;border-radius:13px;border:1px solid #333440;cursor:pointer}
+.tile:hover{border-color:#8b5cf6}
+.small{font-size:13px;color:#888}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">KNOWLY</div>
+<nav>
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('study')">Study Hub</button>
+<button onclick="showPage('projects')">Projects</button>
+<button onclick="showPage('library')">Library</button>
+<button onclick="showPage('chat')">AI Chat</button>
+<button onclick="showPage('account')">Account</button>
+</nav>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+<h1>Learn smarter with KNOWLY.</h1>
+<p>Your personal study and creativity space.</p>
+<div class="grid">
+<div class="tile" onclick="showPage('study')"><h3>Study Hub</h3><p>Summarize lessons and create practice questions.</p></div>
+<div class="tile" onclick="showPage('projects')"><h3>Projects</h3><p>Explore ideas and build something new.</p></div>
+<div class="tile" onclick="showPage('library')"><h3>Library</h3><p>Find your saved study materials.</p></div>
+<div class="tile" onclick="showPage('chat')"><h3>AI Chat</h3><p>Ask questions and get help.</p></div>
+</div>
+</section>
+
+<section id="study" class="page">
+<h1>Study Hub</h1>
+<p>Put your school material here.</p>
+<div class="panel">
+<label>Subject</label>
+<select id="subject">
+<option>Mathematics</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>English</option><option>History</option><option>Computer Science</option><option>Other</option>
+</select>
+<label>Custom subject (optional)</label>
+<input id="customSubject" placeholder="Enter another subject">
+<label>What do you want to do?</label>
+<select id="task">
+<option>Summarize my lesson</option><option>Explain a topic simply</option><option>Create practice questions</option><option>Create a worksheet</option><option>Help me revise for an exam</option>
+</select>
+<label>Lesson / Notes</label>
+<textarea id="lesson" placeholder="Paste your lesson or notes here..."></textarea>
+<label>Worksheet material</label>
+<textarea id="worksheet" placeholder="Paste your worksheet questions here..."></textarea>
+<label>Exam material and answer key</label>
+<textarea id="exam" placeholder="Add exam topics, expected questions, or answers..."></textarea>
+<label>Anything else?</label>
+<textarea id="extra" placeholder="Tell KNOWLY what you need..."></textarea>
+<button class="action" onclick="saveStudy()">Save to Library</button>
+</div>
+</section>
+
+<section id="projects" class="page">
+<h1>Projects</h1>
+<p>A space for ideas beyond school.</p>
+<div class="panel">
+<label>Project name</label>
+<input id="projectName" placeholder="Give your project a name">
+<label>Project idea</label>
+<textarea id="projectText" placeholder="Describe your idea..."></textarea>
+<button class="action" onclick="saveProject()">Save Project</button>
+</div>
+<div id="projectList"></div>
+</section>
+
+<section id="library" class="page">
+<h1>Your Library</h1>
+<p>Your saved notes and projects on this device.</p>
+<div id="libraryList"></div>
+</section>
+
+<section id="chat" class="page">
+<h1>AI Chat</h1>
+<p>AI connection will be added in a future version.</p>
+<div class="panel">
+<div id="messages" class="item">Welcome to KNOWLY. Your AI assistant will be available once an AI service is connected.</div>
+<input id="chatInput" placeholder="Write a message...">
+<button class="action" onclick="sendMessage()">Send</button>
+</div>
+</section>
+
+<section id="account" class="page">
+<h1>Your Account</h1>
+<div class="panel">
+<label>Display name</label>
+<input id="displayName" placeholder="Your name">
+<label>Username</label>
+<input id="username" placeholder="Choose a username">
+<button class="action" onclick="saveAccount()">Save Profile</button>
+<p id="profileStatus" class="small"></p>
+</div>
+<p class="small">This first version saves your profile on this browser only. Online accounts will be added later.</p>
+</section>
+
+</main>
+
+<script>
+function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+if(id==='library')renderLibrary();
+if(id==='projects')renderProjects();
+}
+
+function getSaved(){
+return JSON.parse(localStorage.getItem('knowlyLibrary')||'[]');
+}
+
+function saveStudy(){
+const subject=document.getElementById('customSubject').value.trim()||document.getElementById('subject').value;
+const item={
+type:'Study Material',
+subject:subject,
+task:document.getElementById('task').value,
+lesson:document.getElementById('lesson').value,
+worksheet:document.getElementById('worksheet').value,
+exam:document.getElementById('exam').value,
+extra:document.getElementById('extra').value,
+date:new Date().toLocaleDateString()
+};
+if(!item.lesson&&!item.worksheet&&!item.exam&&!item.extra){
+alert('Add some material first.');
+return;
+}
+const saved=getSaved();
+saved.unshift(item);
+localStorage.setItem('knowlyLibrary',JSON.stringify(saved));
+alert('Saved to your Library!');
+}
+
+function saveProject(){
+const name=document.getElementById('projectName').value.trim();
+const description=document.getElementById('projectText').value.trim();
+if(!name||!description){alert('Add a project name and idea.');return;}
+const projects=JSON.parse(localStorage.getItem('knowlyProjects')||'[]');
+projects.unshift({name,description});
+localStorage.setItem('knowlyProjects',JSON.stringify(projects));
+document.getElementById('projectName').value='';
+document.getElementById('projectText').value='';
+renderProjects();
+}
+
+function renderProjects(){
+const projects=JSON.parse(localStorage.getItem('knowlyProjects')||'[]');
+document.getElementById('projectList').innerHTML=projects.map(p=>`<div class="item"><b>${escapeText(p.name)}</b><p>${escapeText(p.description)}</p></div>`).join('')||'<p>No projects saved yet.</p>';
+}
+
+function renderLibrary(){
+const saved=getSaved();
+document.getElementById('libraryList').innerHTML=saved.map((item,index)=>`
+<div class="item">
+<b>${escapeText(item.type)} — ${escapeText(item.subject)}</b>
+<p>${escapeText(item.task)} · ${escapeText(item.date)}</p>
+${item.lesson?'<p><b>Lesson:</b> '+escapeText(item.lesson)+'</p>':''}
+${item.worksheet?'<p><b>Worksheet:</b> '+escapeText(item.worksheet)+'</p>':''}
+${item.exam?'<p><b>Exam:</b> '+escapeText(item.exam)+'</p>':''}
+${item.extra?'<p><b>Extra:</b> '+escapeText(item.extra)+'</p>':''}
+<button class="action" onclick="deleteItem(${index})">Delete</button>
+</div>`).join('')||'<p>Your Library is empty.</p>';
+}
+
+function deleteItem(index){
+const saved=getSaved();
+saved.splice(index,1);
+localStorage.setItem('knowlyLibrary',JSON.stringify(saved));
+renderLibrary();
+}
+
+function escapeText(value){
+return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
+function saveAccount(){
+const profile={
+name:document.getElementById('displayName').value,
+username:document.getElementById('username').value
+};
+localStorage.setItem('knowlyProfile',JSON.stringify(profile));
+document.getElementById('profileStatus').textContent='Profile saved on this device.';
+}
+
+function sendMessage(){
+const input=document.getElementById('chatInput');
+const message=input.value.trim();
+if(!message)return;
+const messages=document.getElementById('messages');
+messages.innerHTML+='<p><b>You:</b> '+escapeText(message)+'</p><p><b>KNOWLY:</b> AI chat is not connected yet.</p>';
+input.value='';
+}
+</script>
+
+</body>
+</html>
